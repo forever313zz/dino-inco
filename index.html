@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inco Network - Dino Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #333;
+            padding: 20px;
+            overflow: hidden;
+        }
+        
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(90deg, #4CAF50, #2E7D32);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background-color: #f7f7f7;
+            overflow: hidden;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        canvas {
+            display: block;
+        }
+        
+        .controls {
+            padding: 20px;
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .score-container {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #2E7D32;
+        }
+        
+        .difficulty-container {
+            font-size: 1rem;
+            color: #666;
+        }
+        
+        .instructions {
+            background-color: #e8f5e9;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+        
+        .instructions h3 {
+            color: #2E7D32;
+            margin-bottom: 10px;
+        }
+        
+        .instructions ul {
+            list-style-type: none;
+            padding-left: 10px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .key {
+            display: inline-block;
+            background-color: #333;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 5px;
+            margin: 0 5px;
+            font-family: monospace;
+            font-weight: bold;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 10;
+            display: none;
+        }
+        
+        .game-over h2 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            color: #ff5252;
+        }
+        
+        .final-score {
+            font-size: 2rem;
+            margin-bottom: 30px;
+        }
+        
+        button {
+            background: linear-gradient(90deg, #4CAF50, #2E7D32);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        .mobile-controls {
+            display: none;
+            justify-content: space-around;
+            padding: 15px;
+            background-color: #e0e0e0;
+        }
+        
+        .mobile-btn {
+            padding: 15px 25px;
+            font-size: 1.2rem;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        
+        @media (max-width: 768px) {
+            .mobile-controls {
+                display: flex;
+            }
+            
+            .controls {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+        
+        .dino-icon {
+            display: inline-block;
+            margin-right: 10px;
+            font-size: 1.8rem;
+        }
+        
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #333;
+            font-size: 18px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .debug-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><span class="dino-icon">🦖</span> Inco Network <span class="dino-icon">🌵</span></h1>
+            <p class="subtitle">Avoid cacti and fly as high as possible!</p>
+        </header>
+        
+        <div class="game-container">
+            <div class="debug-info" id="debugInfo">FPS: 60</div>
+            <canvas id="gameCanvas" width="800" height="400"></canvas>
+            <div class="loading" id="loading">Loading game...</div>
+            <div class="game-over" id="gameOver">
+                <h2>Game Over!</h2>
+                <div class="final-score" id="finalScore">Score: 0</div>
+                <button id="restartBtn">Play Again</button>
+            </div>
+        </div>
+        
+        <div class="mobile-controls">
+            <button class="mobile-btn" id="jumpBtn">Jump</button>
+            <button class="mobile-btn" id="duckBtn">Duck</button>
+        </div>
+        
+        <div class="controls">
+            <div>
+                <div class="score-container">
+                    Score: <span id="score">0</span>
+                </div>
+                <div class="difficulty-container">
+                    Level: <span id="difficultyLevel">1</span> | 
+                    Speed: <span id="speedDisplay">1.0</span>x
+                </div>
+            </div>
+            <button id="startBtn">Start Game</button>
+        </div>
+        
+        <div class="instructions">
+            <h3>How to Play:</h3>
+            <ul>
+                <li><span class="key">SPACE</span> or <span class="key">↑</span> or <span class="key">W</span> : Jump</li>
+                <li><span class="key">↓</span> or <span class="key">S</span> : Duck (avoid flying obstacles)</li>
+                <li>Avoid cacti and pterodactyls to survive!</li>
+                <li><strong>Score increases when you successfully pass obstacles!</strong> Every 100 points, difficulty level increases!</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d', { alpha: true });
+        const scoreElement = document.getElementById('score');
+        const finalScoreElement = document.getElementById('finalScore');
+        const gameOverElement = document.getElementById('gameOver');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const jumpBtn = document.getElementById('jumpBtn');
+        const duckBtn = document.getElementById('duckBtn');
+        const debugInfo = document.getElementById('debugInfo');
+        const difficultyLevelElement = document.getElementById('difficultyLevel');
+        const speedDisplayElement = document.getElementById('speedDisplay');
+        const loadingElement = document.getElementById('loading');
+        
+        // Game constants
+        const GRAVITY = 0.6;
+        const JUMP_FORCE = -12;
+        const BASE_SPEED = 5;
+        const MAX_SPEED = 15;
+        const SPEED_INCREMENT = 0.001;
+        const GROUND_HEIGHT = 50;
+        
+        // Dino size
+        const DINO_WIDTH = 70;
+        const DINO_HEIGHT = 90;
+        const DINO_DUCK_HEIGHT = 50;
+        
+        // Difficulty levels
+        const DIFFICULTY_LEVELS = [
+            { score: 0, speedMultiplier: 1.0, spawnRate: 1.0, pterodactylChance: 0.0, name: "Beginner" },
+            { score: 100, speedMultiplier: 1.3, spawnRate: 1.2, pterodactylChance: 0.2, name: "Easy" },
+            { score: 300, speedMultiplier: 1.6, spawnRate: 1.4, pterodactylChance: 0.3, name: "Medium" },
+            { score: 600, speedMultiplier: 2.0, spawnRate: 1.6, pterodactylChance: 0.4, name: "Hard" },
+            { score: 1000, speedMultiplier: 2.5, spawnRate: 1.8, pterodactylChance: 0.5, name: "Expert" }
+        ];
+        
+        // Game state
+        let gameOver = false;
+        let gameStarted = false;
+        let gamePaused = false;
+        let score = 0;
+        let speed = BASE_SPEED;
+        let currentDifficulty = 0;
+        let spawnTimer = 0;
+        let lastTime = 0;
+        let animationId = null;
+        let frameCount = 0;
+        let lastFpsUpdate = 0;
+        let imagesLoaded = false;
+        let imagesToLoad = 6;
+        let imagesLoadedCount = 0;
+        
+        // Track obstacles that have been passed for scoring
+        let passedObstacles = new Set();
+        
+        // Dino object
+        const dino = {
+            x: 50,
+            y: canvas.height - GROUND_HEIGHT - DINO_HEIGHT,
+            width: DINO_WIDTH,
+            height: DINO_HEIGHT,
+            velocityY: 0,
+            isJumping: false,
+            isDucking: false,
+            state: 'run',
+            spriteIndex: 0,
+            spriteTimer: 0,
+            spriteInterval: 100
+        };
+        
+        // Obstacles array
+        const obstacles = [];
+        
+        // Cloud array for background
+        const clouds = [];
+        
+        // Dino sprites and other assets
+        const dinoSprites = {
+            run1: new Image(),
+            run2: new Image(),
+            jump: new Image()
+        };
+        
+        // Cactus sprite
+        const cactusSprite = new Image();
+        
+        // Cloud sprites (two types of clouds)
+        const cloudSprites = {
+            cloud1: new Image(),
+            cloud2: new Image()
+        };
+        
+        // Function to load images with handler
+        function loadImage(img, src) {
+            return new Promise((resolve, reject) => {
+                img.onload = () => {
+                    imagesLoadedCount++;
+                    updateLoadingProgress();
+                    resolve(img);
+                };
+                img.onerror = () => {
+                    console.error(`Failed to load image: ${src}`);
+                    imagesLoadedCount++;
+                    updateLoadingProgress();
+                    resolve(null);
+                };
+                img.src = src;
+            });
+        }
+        
+        // Function to update loading progress
+        function updateLoadingProgress() {
+            const progress = Math.round((imagesLoadedCount / imagesToLoad) * 100);
+            loadingElement.textContent = `Loading game... ${progress}%`;
+            
+            if (imagesLoadedCount === imagesToLoad) {
+                imagesLoaded = true;
+                setTimeout(() => {
+                    loadingElement.style.display = 'none';
+                }, 500);
+            }
+        }
+        
+        // Load all images (mascot, cactus, and clouds)
+        async function loadAllImages() {
+            try {
+                await Promise.all([
+                    loadImage(dinoSprites.run1, 'maskot-run1.png'),
+                    loadImage(dinoSprites.run2, 'maskot-run2.png'),
+                    loadImage(dinoSprites.jump, 'maskot-jump.png'),
+                    loadImage(cactusSprite, 'kaktus.png'),
+                    loadImage(cloudSprites.cloud1, 'awan1.png'),
+                    loadImage(cloudSprites.cloud2, 'awan2.png')
+                ]);
+            } catch (error) {
+                console.error("Error loading images:", error);
+            }
+        }
+        
+        // Initialize clouds
+        function initClouds() {
+            clouds.length = 0;
+            for (let i = 0; i < 6; i++) {
+                const cloudType = Math.random() > 0.5 ? 'cloud1' : 'cloud2';
+                clouds.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * 150 + 20,
+                    width: 60 + Math.random() * 80,
+                    height: 30 + Math.random() * 40,
+                    speed: 0.2 + Math.random() * 0.6,
+                    type: cloudType
+                });
+            }
+        }
+        
+        // Event listeners
+        startBtn.addEventListener('click', toggleGame);
+        restartBtn.addEventListener('click', restartGame);
+        
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (!gameStarted || gameOver || gamePaused) return;
+            
+            if (['Space', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(e.code)) {
+                e.preventDefault();
+            }
+            
+            if ((e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') && !dino.isJumping && !dino.isDucking) {
+                jump();
+            }
+            
+            if ((e.code === 'ArrowDown' || e.code === 'KeyS') && !dino.isJumping) {
+                duck();
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            if ((e.code === 'ArrowDown' || e.code === 'KeyS') && dino.isDucking) {
+                stopDuck();
+            }
+        });
+        
+        // Mobile controls
+        jumpBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (!gameStarted || gameOver || gamePaused) return;
+            jump();
+        });
+        
+        duckBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (!gameStarted || gameOver || gamePaused) return;
+            duck();
+        });
+        
+        duckBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (dino.isDucking) {
+                stopDuck();
+            }
+        });
+        
+        // Prevent context menu on mobile
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+        
+        // Control functions
+        function jump() {
+            if (!dino.isJumping && !dino.isDucking) {
+                dino.velocityY = JUMP_FORCE;
+                dino.isJumping = true;
+                dino.state = 'jump';
+            }
+        }
+        
+        function duck() {
+            if (!dino.isJumping) {
+                dino.isDucking = true;
+                dino.state = 'duck';
+                dino.height = DINO_DUCK_HEIGHT;
+                dino.y = canvas.height - GROUND_HEIGHT - DINO_DUCK_HEIGHT;
+            }
+        }
+        
+        function stopDuck() {
+            if (dino.isDucking) {
+                dino.isDucking = false;
+                dino.state = 'run';
+                dino.height = DINO_HEIGHT;
+                dino.y = canvas.height - GROUND_HEIGHT - DINO_HEIGHT;
+            }
+        }
+        
+        // Difficulty system
+        function updateDifficulty() {
+            let newDifficulty = 0;
+            for (let i = DIFFICULTY_LEVELS.length - 1; i >= 0; i--) {
+                if (score >= DIFFICULTY_LEVELS[i].score) {
+                    newDifficulty = i;
+                    break;
+                }
+            }
+            
+            if (newDifficulty !== currentDifficulty) {
+                currentDifficulty = newDifficulty;
+                updateDifficultyDisplay();
+            }
+        }
+        
+        function updateDifficultyDisplay() {
+            const level = DIFFICULTY_LEVELS[currentDifficulty];
+            difficultyLevelElement.textContent = level.name;
+            speedDisplayElement.textContent = level.speedMultiplier.toFixed(1);
+        }
+        
+        function getCurrentDifficulty() {
+            return DIFFICULTY_LEVELS[currentDifficulty];
+        }
+        
+        // Game functions
+        function toggleGame() {
+            if (!imagesLoaded) {
+                alert("Please wait, game is still loading...");
+                return;
+            }
+            
+            if (!gameStarted) {
+                startGame();
+            } else if (gamePaused) {
+                resumeGame();
+            } else {
+                pauseGame();
+            }
+        }
+        
+        function startGame() {
+            resetGame();
+            gameStarted = true;
+            gamePaused = false;
+            gameOver = false;
+            startBtn.textContent = 'Pause';
+            lastTime = performance.now();
+            gameLoop();
+        }
+        
+        function resetGame() {
+            score = 0;
+            speed = BASE_SPEED;
+            currentDifficulty = 0;
+            obstacles.length = 0;
+            passedObstacles.clear();
+            spawnTimer = 2000;
+            
+            dino.y = canvas.height - GROUND_HEIGHT - DINO_HEIGHT;
+            dino.velocityY = 0;
+            dino.isJumping = false;
+            dino.isDucking = false;
+            dino.state = 'run';
+            dino.height = DINO_HEIGHT;
+            dino.spriteIndex = 0;
+            dino.spriteTimer = 0;
+            
+            gameOverElement.style.display = 'none';
+            scoreElement.textContent = score;
+            updateDifficultyDisplay();
+            initClouds();
+        }
+        
+        function pauseGame() {
+            gamePaused = true;
+            startBtn.textContent = 'Resume';
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+        }
+        
+        function resumeGame() {
+            gamePaused = false;
+            startBtn.textContent = 'Pause';
+            lastTime = performance.now();
+            gameLoop();
+        }
+        
+        function restartGame() {
+            startGame();
+        }
+        
+        function gameLoop(timestamp) {
+            if (!gameStarted || gamePaused || gameOver) return;
+            
+            animationId = requestAnimationFrame(gameLoop);
+            
+            const currentTime = timestamp || performance.now();
+            let deltaTime = currentTime - lastTime;
+            
+            if (deltaTime > 100) deltaTime = 16;
+            
+            lastTime = currentTime;
+            
+            updateFPS(currentTime);
+            
+            try {
+                update(deltaTime);
+                render();
+            } catch (error) {
+                console.error("Game error:", error);
+                gameOver = true;
+                showGameOver();
+            }
+        }
+        
+        function updateFPS(currentTime) {
+            frameCount++;
+            if (currentTime - lastFpsUpdate >= 1000) {
+                const fps = Math.round((frameCount * 1000) / (currentTime - lastFpsUpdate));
+                debugInfo.textContent = `FPS: ${fps}`;
+                frameCount = 0;
+                lastFpsUpdate = currentTime;
+            }
+        }
+        
+        function update(deltaTime) {
+            const normalizedDelta = Math.min(deltaTime, 32) / 16;
+            const difficulty = getCurrentDifficulty();
+            
+            updateDifficulty();
+            updateDino(normalizedDelta, deltaTime);
+            updateClouds(normalizedDelta);
+            updateSpawnTimer(deltaTime, difficulty);
+            updateObstacles(normalizedDelta, difficulty);
+            updateScore();
+            
+            if (speed < BASE_SPEED * difficulty.speedMultiplier) {
+                speed += SPEED_INCREMENT * normalizedDelta;
+                speed = Math.min(speed, MAX_SPEED);
+            }
+            
+            scoreElement.textContent = score;
+        }
+        
+        function updateScore() {
+            obstacles.forEach((obstacle, index) => {
+                if (obstacle.x + obstacle.width < dino.x && !passedObstacles.has(index)) {
+                    passedObstacles.add(index);
+                    score += 10;
+                }
+            });
+        }
+        
+        function updateDino(normalizedDelta, deltaTime) {
+            dino.velocityY += GRAVITY * normalizedDelta;
+            dino.y += dino.velocityY * normalizedDelta;
+            
+            if (dino.state === 'run') {
+                dino.spriteTimer += deltaTime;
+                if (dino.spriteTimer >= dino.spriteInterval) {
+                    dino.spriteIndex = (dino.spriteIndex + 1) % 2;
+                    dino.spriteTimer = 0;
+                }
+            }
+            
+            const groundLevel = canvas.height - GROUND_HEIGHT - dino.height;
+            if (dino.y >= groundLevel) {
+                dino.y = groundLevel;
+                dino.velocityY = 0;
+                dino.isJumping = false;
+                if (!dino.isDucking) {
+                    dino.state = 'run';
+                }
+            }
+        }
+        
+        function updateClouds(normalizedDelta) {
+            for (let i = 0; i < clouds.length; i++) {
+                clouds[i].x -= clouds[i].speed * normalizedDelta * 0.5;
+                if (clouds[i].x + clouds[i].width < 0) {
+                    clouds[i].x = canvas.width;
+                    clouds[i].y = Math.random() * 150 + 20;
+                    clouds[i].width = 60 + Math.random() * 80;
+                    clouds[i].height = 30 + Math.random() * 40;
+                    clouds[i].type = Math.random() > 0.5 ? 'cloud1' : 'cloud2';
+                }
+            }
+        }
+        
+        function updateSpawnTimer(deltaTime, difficulty) {
+            spawnTimer -= deltaTime * difficulty.spawnRate;
+            if (spawnTimer <= 0) {
+                spawnObstacle(difficulty);
+                spawnTimer = Math.random() * 1500 + 1000;
+            }
+        }
+        
+        function updateObstacles(normalizedDelta, difficulty) {
+            const effectiveSpeed = speed * difficulty.speedMultiplier;
+            
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                obstacles[i].x -= effectiveSpeed * normalizedDelta;
+                
+                if (obstacles[i].x + obstacles[i].width < 0) {
+                    obstacles.splice(i, 1);
+                    passedObstacles.delete(i);
+                    continue;
+                }
+                
+                if (checkCollision(dino, obstacles[i])) {
+                    gameOver = true;
+                    showGameOver();
+                    return;
+                }
+            }
+        }
+        
+        function spawnObstacle(difficulty) {
+            if (obstacles.length >= 3) return;
+            
+            const type = Math.random() < difficulty.pterodactylChance ? 'pterodactyl' : 'cactus';
+            let obstacle;
+            
+            if (type === 'cactus') {
+                const size = Math.floor(Math.random() * 3) + 1;
+                obstacle = {
+                    x: canvas.width,
+                    y: canvas.height - GROUND_HEIGHT - 50,
+                    width: 30,
+                    height: 40 + (size * 10),
+                    type: 'cactus',
+                    size: size
+                };
+            } else {
+                const heightOptions = [
+                    canvas.height - GROUND_HEIGHT - 60,
+                    canvas.height - GROUND_HEIGHT - 100,
+                    canvas.height - GROUND_HEIGHT - 140
+                ];
+                obstacle = {
+                    x: canvas.width,
+                    y: heightOptions[Math.floor(Math.random() * heightOptions.length)],
+                    width: 50,
+                    height: 25,
+                    type: 'pterodactyl',
+                    wingPhase: 0
+                };
+            }
+            
+            obstacles.push(obstacle);
+        }
+        
+        function checkCollision(dino, obstacle) {
+            const dinoPadding = 8;
+            const obstaclePadding = 3;
+            
+            return dino.x + dinoPadding < obstacle.x + obstacle.width - obstaclePadding &&
+                   dino.x + dino.width - dinoPadding > obstacle.x + obstaclePadding &&
+                   dino.y + dinoPadding < obstacle.y + obstacle.height - obstaclePadding &&
+                   dino.y + dino.height - dinoPadding > obstacle.y + obstaclePadding;
+        }
+        
+        function showGameOver() {
+            gameOver = true;
+            gameStarted = false;
+            gameOverElement.style.display = 'flex';
+            finalScoreElement.textContent = `Score: ${score} | Level: ${DIFFICULTY_LEVELS[currentDifficulty].name}`;
+            startBtn.textContent = 'Start Game';
+            
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+        }
+        
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw sky
+            ctx.fillStyle = '#87CEEB';
+            ctx.fillRect(0, 0, canvas.width, canvas.height - GROUND_HEIGHT);
+            
+            // Draw clouds using awan1.png and awan2.png images
+            drawClouds();
+            
+            // Draw ground
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(0, canvas.height - GROUND_HEIGHT, canvas.width, GROUND_HEIGHT);
+            
+            // Draw ground pattern
+            ctx.fillStyle = '#A0522D';
+            for (let i = 0; i < canvas.width; i += 30) {
+                ctx.fillRect(i, canvas.height - GROUND_HEIGHT, 15, 5);
+            }
+            
+            // Draw obstacles
+            obstacles.forEach(obstacle => {
+                if (obstacle.type === 'cactus') {
+                    drawCactus(obstacle);
+                } else {
+                    drawPterodactyl(obstacle);
+                }
+            });
+            
+            // Draw dino
+            drawDino();
+            
+            // Draw UI
+            ctx.fillStyle = '#000';
+            ctx.font = '20px Arial';
+            ctx.fillText(`Score: ${score}`, canvas.width - 150, 30);
+            ctx.fillText(`Level: ${DIFFICULTY_LEVELS[currentDifficulty].name}`, canvas.width - 150, 60);
+            
+            if (gamePaused) {
+                drawPauseScreen();
+            }
+        }
+        
+        function drawClouds() {
+            clouds.forEach(cloud => {
+                const cloudImage = cloudSprites[cloud.type];
+                
+                if (cloudImage && cloudImage.complete && cloudImage.naturalWidth > 0) {
+                    // Use cloud image according to its type
+                    ctx.drawImage(cloudImage, cloud.x, cloud.y, cloud.width, cloud.height);
+                } else {
+                    // Fallback: simple cloud drawing
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                    ctx.beginPath();
+                    ctx.arc(cloud.x, cloud.y, cloud.width/4, 0, Math.PI * 2);
+                    ctx.arc(cloud.x + cloud.width/3, cloud.y - cloud.width/8, cloud.width/4, 0, Math.PI * 2);
+                    ctx.arc(cloud.x + cloud.width/1.5, cloud.y, cloud.width/4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+        }
+        
+        function drawDino() {
+            let sprite;
+            
+            if (dino.state === 'run') {
+                sprite = dino.spriteIndex === 0 ? dinoSprites.run1 : dinoSprites.run2;
+            } else if (dino.state === 'jump') {
+                sprite = dinoSprites.jump;
+            } else if (dino.state === 'duck') {
+                sprite = dinoSprites.run1;
+            }
+            
+            if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+                ctx.drawImage(sprite, dino.x, dino.y, dino.width, dino.height);
+            } else {
+                drawFallbackDino();
+            }
+        }
+        
+        function drawFallbackDino() {
+            ctx.fillStyle = '#2E7D32';
+            ctx.fillRect(dino.x, dino.y, dino.width, dino.height);
+            
+            ctx.fillStyle = 'white';
+            ctx.fillRect(dino.x + 50, dino.y + 15, 10, 10);
+            ctx.fillStyle = 'black';
+            ctx.fillRect(dino.x + 53, dino.y + 18, 5, 5);
+        }
+        
+        function drawCactus(cactus) {
+            // Use kaktus.png image if available, otherwise use fallback
+            if (cactusSprite && cactusSprite.complete && cactusSprite.naturalWidth > 0) {
+                // Adjust cactus image size to match obstacle
+                const cactusHeight = cactus.height;
+                const cactusWidth = (cactusSprite.width / cactusSprite.height) * cactusHeight;
+                
+                ctx.drawImage(cactusSprite, cactus.x, cactus.y - (cactusHeight - 50), cactusWidth, cactusHeight);
+            } else {
+                // Fallback: simple cactus drawing
+                ctx.fillStyle = '#2E7D32';
+                ctx.fillRect(cactus.x, cactus.y, cactus.width, cactus.height);
+                
+                ctx.fillStyle = '#1B5E20';
+                for (let i = 0; i < cactus.height / 15; i++) {
+                    ctx.fillRect(cactus.x - 8, cactus.y + i * 15, 8, 3);
+                }
+                
+                for (let i = 0; i < cactus.height / 15; i++) {
+                    ctx.fillRect(cactus.x + cactus.width, cactus.y + i * 15, 8, 3);
+                }
+                
+                if (cactus.size >= 2) {
+                    ctx.fillRect(cactus.x - 5, cactus.y + 20, 10, 8);
+                    ctx.fillRect(cactus.x + cactus.width - 5, cactus.y + 35, 10, 8);
+                }
+                
+                if (cactus.size >= 3) {
+                    ctx.fillRect(cactus.x - 8, cactus.y + 50, 12, 6);
+                    ctx.fillRect(cactus.x + cactus.width - 4, cactus.y + 15, 12, 6);
+                }
+            }
+        }
+        
+        function drawPterodactyl(pterodactyl) {
+            pterodactyl.wingPhase = (pterodactyl.wingPhase || 0) + 0.2;
+            const wingOffset = Math.sin(pterodactyl.wingPhase) * 8;
+            
+            ctx.fillStyle = '#5D4037';
+            ctx.fillRect(pterodactyl.x, pterodactyl.y, pterodactyl.width, pterodactyl.height);
+            
+            ctx.fillStyle = '#4E342E';
+            ctx.fillRect(pterodactyl.x + pterodactyl.width - 10, pterodactyl.y - 5, 15, 10);
+            
+            ctx.fillStyle = 'white';
+            ctx.fillRect(pterodactyl.x + pterodactyl.width + 2, pterodactyl.y - 3, 4, 4);
+            ctx.fillStyle = 'black';
+            ctx.fillRect(pterodactyl.x + pterodactyl.width + 3, pterodactyl.y - 2, 2, 2);
+            
+            ctx.fillStyle = '#6D4C41';
+            ctx.beginPath();
+            ctx.moveTo(pterodactyl.x - 15, pterodactyl.y + 10);
+            ctx.lineTo(pterodactyl.x, pterodactyl.y + 5 + wingOffset);
+            ctx.lineTo(pterodactyl.x, pterodactyl.y + 15 + wingOffset);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.moveTo(pterodactyl.x + pterodactyl.width + 15, pterodactyl.y + 10);
+            ctx.lineTo(pterodactyl.x + pterodactyl.width, pterodactyl.y + 5 - wingOffset);
+            ctx.lineTo(pterodactyl.x + pterodactyl.width, pterodactyl.y + 15 - wingOffset);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.fillStyle = '#5D4037';
+            ctx.beginPath();
+            ctx.moveTo(pterodactyl.x, pterodactyl.y + pterodactyl.height);
+            ctx.lineTo(pterodactyl.x - 10, pterodactyl.y + pterodactyl.height - 5);
+            ctx.lineTo(pterodactyl.x, pterodactyl.y + pterodactyl.height - 10);
+            ctx.closePath();
+            ctx.fill();
+        }
+        
+        function drawPauseScreen() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'white';
+            ctx.font = '30px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('GAME PAUSED', canvas.width / 2, canvas.height / 2);
+            ctx.font = '20px Arial';
+            ctx.fillText(`Press button to continue`, canvas.width / 2, canvas.height / 2 + 40);
+            ctx.textAlign = 'left';
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'KeyD') {
+                debugInfo.style.display = debugInfo.style.display === 'none' ? 'block' : 'none';
+            }
+        });
+        
+        window.addEventListener('load', () => {
+            loadAllImages();
+            initClouds();
+            loadingElement.textContent = "Game ready to play!";
+            setTimeout(() => {
+                loadingElement.style.display = 'none';
+            }, 1000);
+        });
+        
+        render();
+    </script>
+</body>
+</html>
